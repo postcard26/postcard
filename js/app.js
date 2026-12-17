@@ -315,8 +315,7 @@ function mkStory(){
   storyURL=c.toDataURL('image/png');c.toBlob(b=>storyBlob=b);const im=$('#sty');if(im)im.src=storyURL};
  img.src=R.domElement.toDataURL()}
 async function shareStory(a){
- const txt='Déjame una carta en mi buzón: '+vlink(),er=$('#er');
- try{
+const txt = '(AVISO: Todos los créditos por la idea, el diseño de la interfaz y los derechos corresponden a <a href="https://abeto.app" target="_blank" rel="noopener noreferrer">abeto.app</a>. Este proyecto es únicamente una parodia, creada exclusivamente para uso PRIVADO y sin ánimo de lucro.) - Déjame una carta en mi buzón: ' + vlink(), er = $('#er'); try{
   const f=storyBlob&&new File([storyBlob],'postcard.png',{type:'image/png'});
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}
   if(a==='wa'){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');return}
@@ -356,7 +355,7 @@ document.addEventListener('click',async ev=>{
  else if(a==='toenv'){pk='env';ui()}
  else if(a==='share'){pk='share';ui();mkStory()}
  else if(a==='copylink'){try{await navigator.clipboard.writeText(vlink());b.textContent='¡Copiado!'}catch(x){b.textContent='Cópialo a mano'}setTimeout(()=>{b.textContent='Copiar link'},1800)}
- else if(a==='sendlink'){try{if(navigator.share)await navigator.share({title:'Postcard',text:'Déjame una carta en mi buzón',url:vlink()});else{await navigator.clipboard.writeText(vlink());b.textContent='¡Link copiado!'}}catch(x){}}
+ else if(a==='sendlink'){try{if(navigator.share)await navigator.share({title:'Postcard',text:'(AVISO: Todos los créditos por la idea, el diseño de la interfaz y los derechos corresponden a https://abeto.app/ por la idea, la interfaz y los derechos. Es únicamente una parodia para uso PRIVADO.) - Déjame una carta en mi buzón:',url:vlink()});else{await navigator.clipboard.writeText(vlink());b.textContent='¡Link copiado!'}}catch(x){}}
  else if(a==='wa'||a==='ig'){shareStory(a)}
  else if(a==='make'){const v=$('#nm').value.trim();if(v===ADMIN_NAME){$('#nm').value='';b.disabled=true;openAdmin()}else if(v){pk='style';ui()}}
  else if(a==='create'){
