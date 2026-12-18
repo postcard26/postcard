@@ -171,18 +171,18 @@ const matsA=()=>xm?MATS:MATS.filter(m=>m[0]!=='navidad');
 const STAMP=`<svg class="stamp" viewBox="0 0 74 132" aria-hidden="true"><rect x="2" y="2" width="70" height="128" rx="6" fill="#f6efd9" stroke="#c9b98a"/><g stroke="#b3262d" stroke-width="1.6" opacity=".9"><line x1="10" y1="104" x2="64" y2="104"/><line x1="10" y1="112" x2="64" y2="112"/><line x1="10" y1="120" x2="50" y2="120"/></g><rect x="40" y="10" width="26" height="32" fill="#fff8e6" stroke="#b3262d" stroke-dasharray="2 2"/><path d="M46 36V24a7 7 0 0 1 14 0v12z" fill="#26231f"/><rect x="51" y="20" width="8" height="2" fill="#f6efd9"/><circle cx="26" cy="30" r="14" fill="none" stroke="#2c4b3a" stroke-width="1.6" opacity=".7"/><circle cx="26" cy="30" r="9" fill="none" stroke="#2c4b3a" stroke-width="1" opacity=".7"/><text x="37" y="74" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="16" fill="#26231f">Postcard</text></svg>`;
 async function loadSettings(){settings=await api.settings();clockOff=settings.server_ms-Date.now();applyTheme()}
 /* administración */
-let adm={ok:false,msg:'',st:''},adT=null;
-async function openAdmin(){pk='admin';adm.msg='';adm.st='';try{adm.ok=await api.isAdmin();if(adm.ok)await loadSettings()}catch(x){adm.ok=false}ui()}
+let adm={ok:false,msg:'',st:'',pass:''},adT=null;
+async function openAdmin(){pk='admin';adm.msg='';adm.st='';try{adm.ok=false;const sp=sessionStorage.getItem('pc:adm');if(sp&&await api.adminCheck(sp)){adm.pass=sp;adm.ok=true;await loadSettings()}}catch(x){adm.ok=false}ui()}
 function adminHTML(){
- if(!adm.ok)return `<div class="ph"><div><h2>Administración</h2><p>Acceso restringido</p></div>${X}</div><div class="pb"><label>Correo</label><input class="fi" id="ae" type="email" autocomplete="username"><label>Contraseña</label><input class="fi" id="ap" type="password" autocomplete="current-password"><div class="err" id="er">${esc(adm.msg)}</div></div><div class="pf"><button class="btn" data-a="adlogin">Entrar</button></div>`;
+ if(!adm.ok)return `<div class="ph"><div><h2>Administración</h2><p>Acceso restringido</p></div>${X}</div><div class="pb"><label>Contraseña de administrador</label><input class="fi" id="ap" type="password" autocomplete="off"><div class="err" id="er">${esc(adm.msg)}</div></div><div class="pf"><button class="btn" data-a="adlogin">Entrar</button></div>`;
  const c=settings||{},o=(v,t)=>`<option value="${v}"${c.theme_mode===v?' selected':''}>${t}</option>`;
- return `<div class="ph"><div><h2>Administración</h2><p>Se guarda solo · hora de Madrid</p></div>${X}</div><div class="pb"><label>Apertura de los buzones</label><input class="fi ad" id="ad-open" type="datetime-local" value="${esc(c.open_local||'')}"><label>Tema</label><select class="fi ad" id="ad-mode">${o('auto','Automático (según la fecha)')}${o('normal','Normal (forzar)')}${o('christmas','Navidad (forzar)')}</select><label>Día del tema especial</label><input class="fi ad" id="ad-day" type="date" value="2000-${esc(c.special_day||'12-25')}"><label>Se activa a las</label><input class="fi ad" id="ad-from" type="time" value="${esc(c.special_from||'00:00')}"><label>Se desactiva a las</label><input class="fi ad" id="ad-to" type="time" value="${esc(c.special_to||'23:59')}"><div class="err" id="ad-st" style="color:var(--mute)">${esc(adm.st)}</div></div><div class="pf"><a class="ul" data-a="adout">Cerrar sesión</a></div>`}
+ return `<div class="ph"><div><h2>Administración</h2><p>Se guarda solo · hora de Madrid</p></div>${X}</div><div class="pb"><label>Apertura de los buzones</label><input class="fi ad" id="ad-open" type="datetime-local" value="${esc(c.open_local||'')}"><label>Tema</label><select class="fi ad" id="ad-mode">${o('auto','Automático (según la fecha)')}${o('normal','Normal (forzar)')}${o('christmas','Navidad (forzar)')}</select><label>Día del tema especial</label><input class="fi ad" id="ad-day" type="date" value="2000-${esc(c.special_day||'12-25')}"><label>Se activa a las</label><input class="fi ad" id="ad-from" type="time" value="${esc(c.special_from||'00:00')}"><label>Se desactiva a las</label><input class="fi ad" id="ad-to" type="time" value="${esc(c.special_to||'23:59')}"><div class="err" id="ad-st" style="color:var(--mute)">${esc(adm.st)}</div></div><div class="pf"><a class="ul" data-a="adout">Salir</a></div>`}
 document.addEventListener('change',ev=>{
  if(!ev.target.classList||!ev.target.classList.contains('ad'))return;
  clearTimeout(adT);const st=$('#ad-st');if(st)st.textContent='Guardando…';
  adT=setTimeout(async()=>{
   const q=id=>$(id).value,pl={open_local:q('#ad-open'),theme_mode:q('#ad-mode'),special_day:(q('#ad-day')||'2000-12-25').slice(5),special_from:q('#ad-from')||'00:00',special_to:q('#ad-to')||'23:59'};
-  try{await api.adminSave(pl);await loadSettings();adm.st='Guardado ✓ '+new Intl.DateTimeFormat('es-ES',{...MAD,hour:'2-digit',minute:'2-digit'}).format(new Date(now()));if(slug)info()}
+  try{await api.adminSave(adm.pass,pl);await loadSettings();adm.st='Guardado ✓ '+new Intl.DateTimeFormat('es-ES',{...MAD,hour:'2-digit',minute:'2-digit'}).format(new Date(now()));if(slug)info()}
   catch(x){adm.st='No se pudo guardar: '+(x.message||'error')}
   const s2=$('#ad-st');if(s2)s2.textContent=adm.st},500)});
 /* navidad: escena 3D */
@@ -298,9 +298,10 @@ async function route(){
  }catch(x){$('#info').innerHTML=`<h1>Sin conexión</h1><p class="meta">No pudimos abrir el buzón. Revisa tu conexión e inténtalo de nuevo.</p>`}}
 addEventListener('hashchange',route);
 const base=()=>location.href.split('#')[0],vlink=()=>base()+'#'+slug;
+const MSG=()=>`(AVISO: Todos los créditos por la idea, el diseño de la interfaz y los derechos corresponden a https://abeto.app   . Este proyecto es únicamente una parodia, creada exclusivamente para uso PRIVADO y sin ánimo de lucro.) - Déjame una carta en mi buzón: ${vlink()}`;
 let storyURL='',storyBlob=null;
 function mkStory(){
- R.render(S,C);const img=new Image();
+ const gv=ground.visible,bv=blob.visible;ground.visible=blob.visible=false;R.render(S,C);const durl=R.domElement.toDataURL();ground.visible=gv;blob.visible=bv;const img=new Image();
  img.onload=()=>{
   const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#efefeb');g.addColorStop(1,'#d8d9d1');x.fillStyle=g;x.fillRect(0,0,1080,1920);
@@ -313,9 +314,9 @@ function mkStory(){
   x.fillStyle='#1d2a23';x.font='600 32px Inter,sans-serif';
   let ln='',y=1680;for(const ch of vlink().replace(/^https?:\/\//,'')){if(x.measureText(ln+ch).width>940){x.fillText(ln,70,y);y+=44;ln=''}ln+=ch}x.fillText(ln,70,y);
   storyURL=c.toDataURL('image/png');c.toBlob(b=>storyBlob=b);const im=$('#sty');if(im)im.src=storyURL};
- img.src=R.domElement.toDataURL()}
+ img.src=durl}
 async function shareStory(a){
- const txt='Déjame una carta en mi buzón: '+vlink(),er=$('#er');
+ const txt=MSG(),er=$('#er');
  try{
   const f=storyBlob&&new File([storyBlob],'postcard.png',{type:'image/png'});
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}
@@ -340,8 +341,8 @@ document.addEventListener('click',async ev=>{
  else if(a==='grid'){gridOff=false;openGrid()}
  else if(a==='gclose'){closeGrid()}
  else if(a==='sclose'){closeStage()}
- else if(a==='adlogin'){const e1=$('#ae').value.trim(),p1=$('#ap').value;b.disabled=true;try{await api.login(e1,p1);if(!(await api.isAdmin())){await api.logout();adm.msg='Esta cuenta no tiene permisos de administrador.'}else{adm.ok=true;adm.msg='';await loadSettings()}}catch(x){adm.msg='Correo o contraseña incorrectos.'}panel()}
- else if(a==='adout'){await api.logout();adm.ok=false;pk=null;ui()}
+ else if(a==='adlogin'){const p1=$('#ap').value;b.disabled=true;try{if(await api.adminCheck(p1)){adm.pass=p1;adm.ok=true;adm.msg='';try{sessionStorage.setItem('pc:adm',p1)}catch(e){}await loadSettings()}else adm.msg='Contraseña incorrecta.'}catch(x){adm.msg='No se pudo comprobar. Inténtalo de nuevo.'}panel()}
+ else if(a==='adout'){adm.ok=false;adm.pass='';try{sessionStorage.removeItem('pc:adm')}catch(e){}pk=null;ui()}
  
  else if(a==='addimg'){$('#fi').click()}
  else if(a==='rmimg'){URL.revokeObjectURL(dImgs.splice(+b.dataset.i,1)[0].url);panel()}
@@ -356,7 +357,7 @@ document.addEventListener('click',async ev=>{
  else if(a==='toenv'){pk='env';ui()}
  else if(a==='share'){pk='share';ui();mkStory()}
  else if(a==='copylink'){try{await navigator.clipboard.writeText(vlink());b.textContent='¡Copiado!'}catch(x){b.textContent='Cópialo a mano'}setTimeout(()=>{b.textContent='Copiar link'},1800)}
- else if(a==='sendlink'){try{if(navigator.share)await navigator.share({title:'Postcard',text:'Déjame una carta en mi buzón',url:vlink()});else{await navigator.clipboard.writeText(vlink());b.textContent='¡Link copiado!'}}catch(x){}}
+ else if(a==='sendlink'){try{if(navigator.share)await navigator.share({title:'Postcard',text:MSG()});else{await navigator.clipboard.writeText(MSG());b.textContent='¡Mensaje copiado!'}}catch(x){}}
  else if(a==='wa'||a==='ig'){shareStory(a)}
  else if(a==='make'){const v=$('#nm').value.trim();if(v===ADMIN_NAME){$('#nm').value='';b.disabled=true;openAdmin()}else if(v){pk='style';ui()}}
  else if(a==='create'){
