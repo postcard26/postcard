@@ -8,7 +8,10 @@
   const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=crypto.getRandomValues(new Uint8Array(1))[0]%16;return(c==='x'?r:(r&3|8)).toString(16)});
   window.api={
     async getBox(slug){const d=await rpc('get_box',{p_slug:slug});return d?{name:d.name,style:d.style||{},createdAt:ms(d.created_at),count:d.count}:null},
-    createBox:(name,slug,key,style,device,label)=>rpc('create_box',{p_name:name,p_slug:slug,p_key:key,p_style:style,p_device:device||null,p_label:label||''}),
+    async createBox(name,slug,key,style,device,label){
+      try{return await rpc('create_box',{p_name:name,p_slug:slug,p_key:key,p_style:style,p_device:device||null,p_label:label||''})}
+      catch(e){if(e&&e.code==='PGRST202')return rpc('create_box',{p_name:name,p_slug:slug,p_key:key,p_style:style});throw e}
+    },
     verify:(slug,key)=>rpc('verify_owner',{p_slug:slug,p_key:key}),
     linkDevice:(slug,key,device,label)=>rpc('link_device',{p_slug:slug,p_key:key,p_device:device,p_label:label||''}),
     async myBoxes(device){const d=await rpc('my_boxes',{p_device:device});return(d||[]).map(b=>({slug:b.slug,name:b.name,createdAt:ms(b.created_at),count:b.count}))},
