@@ -1,13 +1,13 @@
 const $=s=>document.querySelector(s);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const POSTS=[['#e9e4d6','Crema'],['#1c1a17','Negro'],['#7a5a3e','Madera'],['#f6f6f2','Blanco'],['#2c4b3a','Pino'],['#243556','Noche']];
 const COLORS=[['#a8321f','Lacre'],['#d62b1f','Rojo'],['#d08e98','Rosa'],['#c4973a','Mostaza'],['#8fa58e','Salvia'],['#2c4b3a','Pino'],['#3d8696','Petróleo'],['#243556','Noche'],['#a89ccf','Lavanda'],['#5c3a78','Ciruela'],['#4e2a3f','Vino'],['#efe8d9','Marfil'],['#26231f','Carbón']];
 const SEALS=[['#c4973a','Latón'],['#c3c6c6','Plata'],['#f3efe6','Crema'],['#d08e98','Rosa'],['#a8321f','Lacre'],['#2c4b3a','Pino'],['#26231f','Carbón']];
 const MATS=[['mate','Mate','aterciopelado'],['brillante','Brillante','couché'],['metalizado','Metalizado','espejo'],['holografico','Holográfico','tornasol'],['estampado','Estampado','lunares'],['navidad','Navidad','rayas y copos']];
 const FORMS=[['arco','Clásico'],['caja','Cúbico'],['cilindro','Tubo']];
 const DEF={form:'arco',mat:'brillante',color:'#2c4b3a',flag:'#d62b1f',post:'#1c1a17'};
-let ownerKey=null,settings=null,clockOff=0,xm=false,xmaEnv=false;
+let fullErr='',ownerKey=null,settings=null,clockOff=0,xm=false,xmaEnv=false;
 let db=null,slug=null,boxD=null,owner=false,style={...DEF},letters=[],unsub=null,inside=false,pk=null,openId=null;
 let env={mat:'brillante',color:'#a8321f',seal:'#c4973a'},dName='',dText='',shared='',wob=0,yaw=.6;
 
@@ -116,9 +116,9 @@ function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeigh
 addEventListener('resize',size);size();
 // input
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let dn=null;
-R.domElement.addEventListener('pointerdown',ev=>{dn={x:ev.clientX,y:ev.clientY,m:0}});
-addEventListener('pointermove',ev=>{if(!dn)return;const dx=ev.clientX-dn.x;dn.m=Math.max(dn.m,Math.abs(dx)+Math.abs(ev.clientY-dn.y));if(!inside&&dn.m>6){yaw-=dx*.006;dn.x=ev.clientX}});
-addEventListener('pointerup',ev=>{if(!dn||ev.target!==R.domElement){dn=null;return}const m=dn.m;dn=null;if(m>6)return;
+R.domElement.addEventListener('pointerdown',ev=>{dn={x:ev.clientX,y:ev.clientY,m:0,t:performance.now(),T:ev.pointerType==='touch'?10:6}});
+addEventListener('pointermove',ev=>{if(!dn)return;const dx=ev.clientX-dn.x;dn.m=Math.max(dn.m,Math.abs(dx)+Math.abs(ev.clientY-dn.y));if(!inside&&dn.m>dn.T){yaw-=dx*.006;dn.x=ev.clientX}});
+addEventListener('pointerup',ev=>{if(!dn||ev.target!==R.domElement){dn=null;return}const m=dn.m,dt=performance.now()-dn.t,T=dn.T;dn=null;if(m>T||dt>500||(e>.03&&e<.97))return;
  mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);ray.setFromCamera(mv,C);
  if(!inside){if(ray.intersectObject(root,true).length){inside=true;if(pk==='env'||pk==='msg')pk=null;ui()}return}
  const h=ray.intersectObjects([...meshes.values()],false)[0];
@@ -202,7 +202,7 @@ async function loadSettings(){settings=await api.settings();clockOff=settings.se
 let adm={ok:false,msg:'',st:'',email:'',pass:''},adT=null;
 async function openAdmin(){pk='admin';adm.msg='';adm.st='';try{adm.ok=false;const sp=JSON.parse(sessionStorage.getItem('pc:adm')||'null');if(sp&&await api.adminCheck(sp.e,sp.p)){adm.email=sp.e;adm.pass=sp.p;adm.ok=true;await loadSettings()}}catch(x){adm.ok=false}ui()}
 function adminHTML(){
- if(!adm.ok)return `<div class="ph"><div><h2>Administración</h2><p>Acceso restringido</p></div>${X}</div><div class="pb"><label>Correo</label><input class="fi" id="ae" type="email" autocomplete="off" autocapitalize="off"><label>Contraseña</label><input class="fi" id="ap" type="password" autocomplete="off"><div class="err" id="er">${esc(adm.msg)}</div></div><div class="pf"><button class="btn" data-a="adlogin">Entrar</button></div>`;
+ if(!adm.ok)return `<div class="ph"><div><h2>Administración</h2><p>Acceso restringido</p></div>${X}</div><div class="pb"><label>Correo</label><input class="fi" id="ae" type="email" autocomplete="off" autocapitalize="off"><label>Contraseña</label><input class="fi" id="ap" type="password" autocomplete="off"><label class="ck"><input type="checkbox" id="ashow"> Mostrar contraseña</label><div class="err" id="er">${esc(adm.msg)}</div></div><div class="pf"><button class="btn" data-a="adlogin">Entrar</button></div>`;
  const c=settings||{},o=(v,t)=>`<option value="${v}"${c.theme_mode===v?' selected':''}>${t}</option>`;
  return `<div class="ph"><div><h2>Administración</h2><p>Se guarda solo · hora de Madrid</p></div>${X}</div><div class="pb"><label>Apertura de los buzones</label><input class="fi ad" id="ad-open" type="datetime-local" value="${esc(c.open_local||'')}"><label>Tema</label><select class="fi ad" id="ad-mode">${o('auto','Automático (según la fecha)')}${o('normal','Normal (forzar)')}${o('christmas','Navidad (forzar)')}</select><label>Día del tema especial</label><input class="fi ad" id="ad-day" type="date" value="2000-${esc(c.special_day||'12-25')}"><label>Se activa a las</label><input class="fi ad" id="ad-from" type="time" value="${esc(c.special_from||'00:00')}"><label>Se desactiva a las</label><input class="fi ad" id="ad-to" type="time" value="${esc(c.special_to||'23:59')}"><div class="err" id="ad-st" style="color:var(--mute)">${esc(adm.st)}</div></div><div class="pf"><a class="ul" data-a="adout">Salir</a></div>`}
 document.addEventListener('change',ev=>{
@@ -271,14 +271,14 @@ async function shrink(file){
  URL.revokeObjectURL(url);return{blob,url:URL.createObjectURL(blob)}}
 function renderGrid(){
  const g=$('#grid');if(!g)return;const n=letters.length;
- g.innerHTML=`<div class="gh"><div><h2>Tus cartas</h2><p>${n} ${n==1?'carta':'cartas'} · toca una para abrirla</p></div><button class="x" data-a="gclose" aria-label="Cerrar" style="font-size:22px">✕</button></div><div class="gg">${letters.map(l=>`<button class="gi" data-id="${esc(l.id)}" style="--r:${((rnd(l.id,5)-.5)*6).toFixed(1)}deg" aria-label="Abrir carta">${envHTML(l.env)}</button>`).join('')}</div>`}
+ g.innerHTML=`<div class="gh"><div><h2>Tus cartas</h2><p>${n} ${n==1?'carta':'cartas'} · toca una para abrirla</p>${fullErr?`<p style="color:#b4412c;margin-top:6px">No se pudieron cargar los textos (${esc(fullErr)}). <a class="ul" data-a="retry" style="margin:0">Reintentar</a></p>`:''}</div><button class="x" data-a="gclose" aria-label="Cerrar" style="font-size:22px">✕</button></div><div class="gg">${letters.map(l=>`<button class="gi" data-id="${esc(l.id)}" style="--r:${((rnd(l.id,5)-.5)*6).toFixed(1)}deg" aria-label="Abrir carta">${envHTML(l.env)}</button>`).join('')}</div>`}
 function openGrid(id){gridOpen=true;let g=$('#grid');if(!g){g=document.createElement('div');g.id='grid';document.body.appendChild(g)}renderGrid();if(id)openLetter(id)}
 function closeGrid(){const g=$('#grid');g&&g.remove();gridOpen=false;gridOff=true}
 function closeStage(){const st=$('#stage');if(!st)return;st.classList.add('out');setTimeout(()=>{st.remove();if(gridOpen)renderGrid()},360)}
 function openLetter(id){
- const l=letters.find(x=>x.id===id);if(!l||$('#stage'))return;
+ const l=letters.find(x=>x.id===id);if(!l||$('#stage'))return;if(l.text===undefined){refresh();return}
  const gi=[...document.querySelectorAll('#grid .gi')].find(x=>x.dataset.id===id),st=document.createElement('div');st.id='stage';
- st.innerHTML=`<button class="x sx" data-a="sclose" aria-label="Cerrar">✕</button><div class="bigenv">${envHTML(l.env,1)}</div>`;
+ st.innerHTML=`<button class="x sx" data-a="sclose" aria-label="Cerrar">✕</button><button class="btn sclose2" data-a="sclose">Cerrar</button><div class="bigenv">${envHTML(l.env,1)}</div>`;
  document.body.appendChild(st);
  const be=st.querySelector('.bigenv'),ev=be.querySelector('.env'),r=gi?gi.getBoundingClientRect():null;
  if(r){const sc2=r.width/be.offsetWidth,dx=r.left+r.width/2-innerWidth/2,dy=r.top+r.height/2-innerHeight/2;be.style.transition='none';be.style.transform=`translate(${dx}px,${dy}px) scale(${sc2})`;be.offsetWidth;be.style.transition='transform .6s cubic-bezier(.2,.8,.2,1)';be.style.transform='none';gi.style.visibility='hidden'}
@@ -295,6 +295,8 @@ function reveal(st,be,l){
  sh.style.transition='transform .8s cubic-bezier(.2,.8,.2,1)';sh.style.transform='translate(0px,0px) translate(-50%,-50%)';
  be.style.transition='transform .8s ease,opacity .6s';be.style.transform='translateY(55vh) scale(.9)';be.style.opacity='0';
  kids.forEach((e,i)=>{e.style.transition='opacity .6s '+(.4+i*.15)+'s';requestAnimationFrame(()=>requestAnimationFrame(()=>e.style.opacity=1))})}
+document.addEventListener('change',ev=>{if(ev.target.id==='ashow'){const p=$('#ap');if(p)p.type=ev.target.checked?'text':'password'}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='ap'||ev.target.id==='ae')){const b=document.querySelector('[data-a="adlogin"]');b&&b.click()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('#stage'))closeStage();else if($('#grid'))closeGrid()}});
 document.addEventListener('change',async ev=>{if(ev.target.id!=='fi')return;dErr='';for(const f of [...ev.target.files]){if(dImgs.length>=3)break;try{dImgs.push(await shrink(f))}catch(x){dErr='No se pudo leer esa imagen.'}}panel()});
 let loadId=0;
@@ -303,7 +305,7 @@ async function refresh(){
  try{
   const was=locked();await loadSettings();
   const full=owner&&!locked();let list;
-  try{list=full?await api.letters(slug,ownerKey,devId):await api.meta(slug)}catch(e){list=await api.meta(slug)}
+  fullErr='';try{list=full?await api.letters(slug,ownerKey,devId):await api.meta(slug)}catch(e){fullErr=full?((e&&(e.message||e.code))||'error'):'';list=await api.meta(slug)}
   if(my!==loadId)return;
   letters=list;sync();info();ui();
   if(was&&!locked())gridOff=false;
@@ -357,7 +359,7 @@ document.addEventListener('input',ev=>{
  if(ev.target.id==='dt'){let v=ev.target.value;const cp=[...v];if(cp.length>400){v=cp.slice(0,400).join('');ev.target.value=v}dText=v;$('#cc').textContent=[...v].length+'/400';$('#sd').disabled=!dText.trim()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='nm'&&!$('#mk').disabled)$('#mk').click()});
 document.addEventListener('click',async ev=>{
- if(ev.target.id==='stage'){closeStage();return}
+ if(ev.target.id==='stage'){if(innerWidth>820)closeStage();return}
  const gi=ev.target.closest('.gi');if(gi){openLetter(gi.dataset.id);return}
  const b=ev.target.closest('[data-a],[data-k]');if(!b)return;
  if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;
@@ -369,10 +371,11 @@ document.addEventListener('click',async ev=>{
  else if(a==='grid'){gridOff=false;openGrid()}
  else if(a==='gclose'){closeGrid()}
  else if(a==='sclose'){closeStage()}
+ else if(a==='retry'){refresh()}
  else if(a==='mine'){if(!devBoxes.length)await loadDevBoxes();if(devBoxes.length===1){pk=null;go(devBoxes[0].slug+'-mine')}else{pk='mine';ui()}}
  else if(a==='openmine'){pk=null;go(b.dataset.s+'-mine')}
  else if(a==='new'){pk=null;if(location.hash.slice(1))location.hash='';else all();setTimeout(()=>{const n=$('#nm');n&&n.focus()},80)}
- else if(a==='adlogin'){const e1=$('#ae').value.trim(),p1=$('#ap').value;b.disabled=true;try{if(await api.adminCheck(e1,p1)){adm.email=e1;adm.pass=p1;adm.ok=true;adm.msg='';try{sessionStorage.setItem('pc:adm',JSON.stringify({e:e1,p:p1}))}catch(e){}await loadSettings()}else adm.msg='Correo o contraseña incorrectos.'}catch(x){adm.msg='No se pudo comprobar. Inténtalo de nuevo.'}panel()}
+ else if(a==='adlogin'){const e1=$('#ae').value.trim(),p1=$('#ap').value;b.disabled=true;try{if(await api.adminCheck(e1,p1)){adm.email=e1;adm.pass=p1;adm.ok=true;adm.msg='';try{sessionStorage.setItem('pc:adm',JSON.stringify({e:e1,p:p1}))}catch(e){}await loadSettings()}else adm.msg='Correo o contraseña incorrectos.'}catch(x){console.error(x);adm.msg='No se pudo comprobar: '+((x&&(x.message||x.code))||'error')}panel()}
  else if(a==='adout'){adm.ok=false;adm.pass='';adm.email='';try{sessionStorage.removeItem('pc:adm')}catch(e){}pk=null;ui()}
  
  else if(a==='addimg'){$('#fi').click()}
