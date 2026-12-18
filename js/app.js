@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const POSTS=[['#e9e4d6','Crema'],['#1c1a17','Negro'],['#7a5a3e','Madera'],['#f6f6f2','Blanco'],['#2c4b3a','Pino'],['#243556','Noche']];
 const COLORS=[['#a8321f','Lacre'],['#d62b1f','Rojo'],['#d08e98','Rosa'],['#c4973a','Mostaza'],['#8fa58e','Salvia'],['#2c4b3a','Pino'],['#3d8696','Petróleo'],['#243556','Noche'],['#a89ccf','Lavanda'],['#5c3a78','Ciruela'],['#4e2a3f','Vino'],['#efe8d9','Marfil'],['#26231f','Carbón']];
 const SEALS=[['#c4973a','Latón'],['#c3c6c6','Plata'],['#f3efe6','Crema'],['#d08e98','Rosa'],['#a8321f','Lacre'],['#2c4b3a','Pino'],['#26231f','Carbón']];
-const MATS=[['mate','Mate','aterciopelado'],['brillante','Brillante','couché'],['metalizado','Metalizado','espejo'],['holografico','Holográfico','tornasol'],['estampado','Estampado','lunares'],['navidad','Navidad','rayas y copos']];
+const MATS=[['mate','Mate','aterciopelado'],['brillante','Brillante','couché'],['metalizado','Metalizado','espejo'],['holografico','Holográfico','tornasol'],['navidad','Navidad','rayas y copos']];
 const FORMS=[['arco','Clásico']];
 const DEF={form:'arco',mat:'brillante',color:'#2c4b3a',flag:'#d62b1f',post:'#1c1a17'};
 let fullErr='',ownerKey=null,settings=null,clockOff=0,xm=false,xmaEnv=false;
